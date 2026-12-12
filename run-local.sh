@@ -252,6 +252,30 @@ else
   echo "Your simulator needs Node 24 or newer (brew upgrade node); sim.instantwallet.io runs your transactions for now."
 fi
 
+# 4g. your own positions service (github.com/clawdbotatg/iw-positions): Aave, Spark, Compound, Morpho and Uniswap v3
+# positions, read from the chain, not Zerion. On Ethereum, Base, Arbitrum and Optimism: from your node where you
+# have one (web/.env.local, or set in Settings: it follows your indexer), from Alchemy on the rest if there is a key.
+# With Settings → No external traffic on, only your nodes. Its log: ~/.instantwallet-local/positions.log. Needs
+# Node 22.18+.
+PXDIR="$DIR/iw-positions"
+PX=""
+PXENV="$( (grep '^RPC_URL_' "$ENV" 2>/dev/null || true) | xargs)"
+for pair in 1:eth 8453:base 42161:arb 10:opt; do
+  id="${pair%%:*}"; net="${pair#*:}"
+  case " $PXENV " in *" RPC_URL_$id="*) ;; *) [ -n "$AK" ] && PXENV="$PXENV RPC_URL_$id=https://$net-mainnet.g.alchemy.com/v2/$AK";; esac
+done
+if node -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>22||(a===22&&b>=18)?0:1)'; then
+  if [ -d "$PXDIR" ]; then
+    (git -C "$PXDIR" fetch -q --depth 1 origin HEAD && git -C "$PXDIR" reset -q --hard FETCH_HEAD) 2>/dev/null || echo "Couldn't update the positions service (offline?); using the copy you have."
+  else
+    say "Getting your positions service"
+    git clone -q --depth 1 https://github.com/clawdbotatg/iw-positions.git "$PXDIR" || echo "Couldn't get the positions service; positions come from Zerion if you have its key."
+  fi
+  [ -f "$PXDIR/package.json" ] && (cd "$PXDIR" && npm install -s --omit=dev --no-audit --no-fund) && PX=1
+else
+  echo "Your positions service needs Node 22.18 or newer (brew upgrade node); positions come from Zerion if you have its key."
+fi
+
 # 4f. your own copy of the apps (github.com/clawdbotatg/instant-wallet-apps): Earn, Borrow, Stake ETH, ENS, Morpho.
 # Built here and served at https://local.instantwallet.io:4174: another address than the wallet's, so an app's page
 # can't reach into the wallet's. They read the chain through the wallet (your node). With Settings → No external
@@ -307,7 +331,7 @@ else
 fi
 
 # 6. run: the app on $PORT, https on 443 in front of it
-# An indexer, simulator or apps server left by an earlier run makes way (seen 12-01 in Free Trapper: last night's
+# An indexer, simulator, positions service or apps server left by an earlier run makes way (seen 12-01 in Free Trapper: last night's
 # indexer still held port 4100, so the new one logged EADDRINUSE and ran beside it on the same database). Its
 # restart loop goes first, or it would start it again.
 makeway() {
@@ -323,10 +347,11 @@ makeway() {
 }
 [ -n "$IX" ] && makeway 4100
 [ -n "$SIM" ] && makeway 8645
+[ -n "$PX" ] && makeway 4200
 [ -n "${APPS:-}" ] && makeway "$APPS_IN"
 say "Starting"
 # the store (shared tx queue, names, limits) in a file, so a restart keeps it
-(cd web && exec env KV_FILE="$DIR/store.json" $CLEAR ${IX:+INDEXER_URL=http://127.0.0.1:4100} ${SIM:+SIM_URL=http://127.0.0.1:8645} npx next start -p "$PORT") &
+(cd web && exec env KV_FILE="$DIR/store.json" $CLEAR ${IX:+INDEXER_URL=http://127.0.0.1:4100} ${SIM:+SIM_URL=http://127.0.0.1:8645} ${PX:+POSITIONS_URL=http://127.0.0.1:4200} npx next start -p "$PORT") &
 APP=$!
 IXP=""
 if [ -n "$IX" ]; then
@@ -339,6 +364,11 @@ if [ -n "$SIM" ]; then
   (cd "$SIMDIR" && while :; do env $SIMENV ${AK:+ALCHEMY_API_KEY=$AK} ${IX:+PRICES_URL=http://127.0.0.1:4100} NO_EXTERNAL_FILE="$DIR/no-external.json" PORT=8645 node server.ts; sleep 1; done) >"$DIR/sim.log" 2>&1 &
   SIMP=$!
 fi
+PXP=""
+if [ -n "$PX" ]; then
+  (cd "$PXDIR" && while :; do env $PXENV ${IX:+INDEXER_URL=http://127.0.0.1:4100} STATE="$DIR/positions.json" NO_EXTERNAL_FILE="$DIR/no-external.json" POSITIONS_PORT=4200 node src/main.ts; sleep 1; done) >"$DIR/positions.log" 2>&1 &
+  PXP=$!
+fi
 APPSP=""; APPSX=""
 if [ -n "$APPS" ]; then
   (cd "$APPSDIR" && while :; do env PORT="$APPS_IN" FRAMED_BY="https://$NAME" NO_EXTERNAL_FILE="$DIR/no-external.json" node tools/serve.mjs; sleep 1; done) >"$DIR/apps.log" 2>&1 &
@@ -348,7 +378,7 @@ if [ -n "$APPS" ]; then
 fi
 npx -y local-ssl-proxy@2.0.5 --source 443 --target "$PORT" --cert "$DIR/$NAME.pem" --key "$DIR/$NAME-key.pem" >/dev/null 2>&1 &
 PROXY=$!
-trap '[ -n "$IXP" ] && pkill -P $IXP 2>/dev/null; [ -n "$SIMP" ] && pkill -P $SIMP 2>/dev/null; [ -n "$APPSP" ] && pkill -P $APPSP 2>/dev/null; kill $APP $PROXY $IXP $SIMP $APPSP $APPSX 2>/dev/null; echo; echo "Stopped."' EXIT INT TERM
+trap '[ -n "$IXP" ] && pkill -P $IXP 2>/dev/null; [ -n "$SIMP" ] && pkill -P $SIMP 2>/dev/null; [ -n "$PXP" ] && pkill -P $PXP 2>/dev/null; [ -n "$APPSP" ] && pkill -P $APPSP 2>/dev/null; kill $APP $PROXY $IXP $SIMP $PXP $APPSP $APPSX 2>/dev/null; echo; echo "Stopped."' EXIT INT TERM
 
 for _ in $(seq 1 60); do curl -sf "http://127.0.0.1:$PORT/api/version" >/dev/null && break; sleep 1; done
 say "Running at https://$NAME   (Ctrl+C to stop)"

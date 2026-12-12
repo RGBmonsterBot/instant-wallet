@@ -19,7 +19,7 @@ and the server may only reach your node (and localhost).
 | NFTs (`/api/nfts`) | Alchemy NFT API | **indexer** |
 | Prices | Alchemy prices, Coinbase, DexScreener, DefiLlama | **indexer** (from the chain) |
 | A coin's price over time (`/api/chart`: its chart, the 24-hour move) | Alchemy's price history | **indexer** (`/history`): its own prices, written down every 5 minutes since it started. Nothing from before that; an archive node could fill it in (not built) |
-| Positions (`/api/positions`) | Zerion | **positions service** |
+| Positions (`/api/positions`) | Zerion | **positions service** (`POSITIONS_URL`, 0.1 built 12-12): Aave, Spark, Compound, Morpho, Uniswap v3 on Ethereum, Base, Arbitrum, Optimism. Not yet: Aerodrome, Uniswap v4, Curve |
 | Coin names, decimals | `alchemy_getTokenMetadata` | `eth_call` on the coin (already the fallback in `/api/explain`) |
 | Simulation (coins in and out) | clear-sim | your node: `eth_simulateV1` / `debug_traceCall` |
 | Swap quotes | Uniswap API, LI.FI | Uniswap's Quoter contract on your node; cross-chain stays LI.FI (off when local) |
@@ -75,7 +75,15 @@ way the app tells the relay today), per chain.
 Size: a wallet's history is small (thousands of logs), so backfill is minutes, not days. `eth_getLogs` over big
 ranges needs a node that allows it (reth, erigon, geth with a raised limit); the indexer pages by block range.
 
-## New repo 2: positions (`clawdbotatg/iw-positions`)
+## New repo 2: positions (`clawdbotatg/iw-positions`): 0.1 built 12-12
+
+Built: Aave V3 (Core, Lido, EtherFi) and Spark, Compound V3, Morpho vaults and Morpho Blue markets, Uniswap V3 pool
+positions, on Ethereum, Base, Arbitrum and Optimism. `/api/positions` asks it first (`POSITIONS_URL`), Zerion only
+for the networks it doesn't read; run-local.sh starts it on port 4200. Against Zerion on 91 wallets (its
+`test/compare.ts`): 47 lines agree, 11 differ (6 where Zerion's rows are days old and Aave's own total matches ours,
+4 Uniswap positions held by another contract, 1 coin too thin to price). Those protocols hold 28% of the dollars
+Zerion shows on those wallets; most of the rest is Aerodrome, next. It finds Morpho markets and vaults by searching
+the wallet's history itself, not from the indexer's token list. Staked ETH (stETH, cbETH, rETH) stays a coin.
 
 Zerion's job, for the protocols our apps use. Its own repo: other wallets can use it too. One adapter per protocol, each a few `eth_call`s:
 

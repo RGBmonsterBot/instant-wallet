@@ -61,6 +61,7 @@ hand: a proof needs a prover and Colibri's is outside. Set your own prover and t
 | Relay | your own (Settings → Your relay), or your browser wallet executes | ours |
 | Coins, prices, a coin's price over time (its chart, the 24-hour move), Activity, NFTs | your own indexer on your node. The chart starts the day the indexer did: it writes each held coin's price down every 5 minutes (12-07) | Alchemy through our server |
 | Simulator | the one on your computer first | sim.instantwallet.io |
+| Positions (Aave, Spark, Compound, Morpho, Uniswap v3) | your own positions service on your node (12-12); other protocols from Zerion with your own key, or not shown | Zerion |
 | Swaps | Uniswap from your node; LI.FI only when it must, marked "sees your wallet" | Uniswap + LI.FI |
 | No external traffic | a setting | not there |
 | Your node over Tor | from your computer, no gateway | from the browser, through a gateway |

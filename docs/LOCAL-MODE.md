@@ -32,7 +32,7 @@ with a passkey made on the real site. If it does, everything below is plumbing.
 | The simulator, sim.wedgie.dev | clear-sim on your computer (open source), set in Settings → Simulator. Or the light client on Ethereum and Gnosis |
 | Words for a tx: `/api/explain` (EF registry + clear-descriptors from GitHub) | Same route, runs locally, from your own clones of the two repos |
 | Swaps: Uniswap on chain + LI.FI (`LIFI_API_KEY`) | Uniswap works with any node. LI.FI works without our key, with lower limits |
-| DeFi positions: Zerion (`ZERION_API_KEY`) | Your own key, or hidden |
+| DeFi positions: Zerion (`ZERION_API_KEY`) | Your own positions service (iw-positions, started by run-local.sh): Aave, Spark, Compound, Morpho, Uniswap v3 from your node. Other protocols: your own Zerion key, or not shown |
 | Safe Transaction Service (other signers' signatures) | Public, works as is. `SAFE_API_KEY` optional |
 | WalletConnect | Public relay. Needs a WalletConnect project id (free) |
 | Names: `alice.inst.eth` (`NAME_SIGNER_KEY`, our gateway) | Reading names works through ENS. Giving out new names needs us: off locally |

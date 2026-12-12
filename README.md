@@ -83,7 +83,9 @@ that node's network only, asking Alchemy nothing. Paste the node's URL when it a
 itself): the app reads and sends through it, and your own indexer (github.com/clawdbotatg/iw-indexer) reads your
 coins, their prices and your history from it. An archive node does all of it. A node that can't search its own
 history (a light client, or one that threw old logs away) has that one search done by Alchemy, if you gave a key;
-the script says which. Settings → **Balances and prices** shows the indexer and turns it off. It copies the transaction words (the EF
+the script says which. Settings → **Balances and prices** shows the indexer and turns it off. Your own positions
+service (github.com/clawdbotatg/iw-positions) reads your Aave, Spark, Compound, Morpho and Uniswap v3 positions
+from the chain the same way, with no Zerion key. It copies the transaction words (the EF
 clear-signing registry, ours, and what a wedgie shows: about 300 MB) to your computer, and updates them each run. Then it builds and opens
 https://local.instantwallet.io. Leave the Terminal window open; Ctrl+C stops it. Next time: `./run-local.sh` again.
 To update: stop it (Ctrl+C), `git pull`, `./run-local.sh` (it installs and builds what changed). Kept running with

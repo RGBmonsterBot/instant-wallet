@@ -34,6 +34,7 @@ Names only. Values live in Vercel and in `web/.env.local` (gitignored).
 | `SAFE_API_KEY` | Safe's transaction service (shared transactions) |
 | `LIFI_API_KEY` | Swap quotes |
 | `ZERION_API_KEY` | positions |
+| `POSITIONS_URL` | optional: your own positions service (github.com/clawdbotatg/iw-positions); Aave, Spark, Compound, Morpho and Uniswap v3 positions on the networks it reads come from your node, not Zerion (run-local.sh starts it) |
 | `NEXT_PUBLIC_WC_PROJECT_ID` | WalletConnect |
 | `NEXT_PUBLIC_APPS_URL` | optional: where the Apps come from (default instant-wallet-apps.vercel.app). run-local.sh sets it to your own copy, `https://local.instantwallet.io:4174`, at build time |
 | `CDP_API_KEY_ID`, `CDP_API_KEY_SECRET` | Deposit with Coinbase |
