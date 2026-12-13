@@ -351,7 +351,7 @@ makeway() {
 [ -n "${APPS:-}" ] && makeway "$APPS_IN"
 say "Starting"
 # the store (shared tx queue, names, limits) in a file, so a restart keeps it
-(cd web && exec env KV_FILE="$DIR/store.json" $CLEAR ${IX:+INDEXER_URL=http://127.0.0.1:4100} ${SIM:+SIM_URL=http://127.0.0.1:8645} ${PX:+POSITIONS_URL=http://127.0.0.1:4200} npx next start -p "$PORT") &
+(cd web && exec env IW_LOCAL=1 KV_FILE="$DIR/store.json" $CLEAR ${IX:+INDEXER_URL=http://127.0.0.1:4100} ${SIM:+SIM_URL=http://127.0.0.1:8645} ${PX:+POSITIONS_URL=http://127.0.0.1:4200} npx next start -p "$PORT") &
 APP=$!
 IXP=""
 if [ -n "$IX" ]; then

@@ -9,7 +9,8 @@ import { CHAINS, chainById } from "./chains";
 import { upstreamRpc } from "./rpcServer";
 import { kv } from "./kv";
 import { MULTICALL3, RECOVERY_MODULES } from "./safe/config";
-import { abi, safeAddress, signerAddress } from "./safe/core";
+import { abi, signerAddress } from "./safe/core";
+import { passkeyOwns } from "./passkeyOwns";
 import { withLock } from "./safe/relayGuard";
 import { bytesToBase64url, hexToBytes, passkeyDomain } from "./webauthn";
 
@@ -85,7 +86,7 @@ export type Signed = { qx: Hex; qy: Hex; authenticatorData: Hex; clientDataField
 
 /**
  * A change is the wallet's own when its passkey signed it (P-256 over WebAuthn, as Safe's passkey signer checks)
- * and that passkey owns the wallet: its counterfactual Safe, or an owner on a chain where it's deployed.
+ * and that passkey still speaks for the wallet (lib/passkeyOwns.ts).
  * `host` is the request's Host header: the signature must be from that site.
  */
 export async function authorize(wallet: Address, change: string, s: Signed, host: string, scope = "alerts"): Promise<string | null> {
@@ -114,31 +115,10 @@ export async function authorize(wallet: Address, change: string, s: Signed, host
   if (!good) return "Bad signature.";
   // one use per signature. By r alone: (r, n−s) checks out too (lowS is off), and it must not count as a new one
   if (!(await once(`sig:${s.r.toLowerCase()}`, 600))) return "Already used. Try again.";
-  // an owner on a chain where the wallet is deployed; only a wallet deployed nowhere goes by its counterfactual
-  // address (else a passkey a recovery replaced would keep its say here forever)
-  const signer = signerAddress(s.qx, s.qy);
-  // Base decides, as for a passkey login (passkeyAuth.ts): "an owner on any chain" let a removed passkey back in on a
-  // chain where someone deployed the wallet's first setup (audit 11-13, IW-16)
-  const on = await Promise.all(
-    CHAINS.filter(c => c.id === 8453).map(async c => {
-      const url = upstreamRpc(c.id);
-      if (!url) return "none";
-      const pc = createPublicClient({ transport: http(url) });
-      try {
-        const code = await pc.getCode({ address: wallet });
-        if (!code || code === "0x") return "none";
-        const owners = (await pc.readContract({ address: wallet, abi: abi.safe, functionName: "getOwners" })) as Address[];
-        return owners.some(o => o.toLowerCase() === signer.toLowerCase()) ? "owner" : "not";
-      } catch {
-        return "unknown"; // a failed read is not "not deployed": that guess let a replaced passkey back in
-      }
-    }),
-  );
-  if (on.includes("owner")) return null;
-  if (on.includes("unknown")) return "Couldn't check the wallet. Try again.";
-  const deployed = on.includes("not");
-  if (!deployed && safeAddress(signer).toLowerCase() === wallet.toLowerCase()) return null;
-  return "This passkey isn't a signer on that wallet.";
+  // one rule for every server check (lib/passkeyOwns.ts): a passkey a recovery replaced has no say here
+  const owns = await passkeyOwns(wallet, signerAddress(s.qx, s.qy));
+  if (owns === "unknown") return "Couldn't check the wallet. Try again.";
+  return owns === "yes" ? null : "This passkey isn't a signer on that wallet.";
 }
 
 // ---------------------------------------------------------------- sending

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { kv } from "@/lib/kv";
-import { isLocalHost } from "@/lib/local";
+import { fromLocalCopy } from "@/lib/local";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
  *   POST /api/local/indexer { chain, node } → the node the indexer reads that network from (null: none); it checks
  *        the node answers as that network, keeps it and restarts on it
  */
-const local = (req: NextRequest) => !process.env.VERCEL && isLocalHost((req.headers.get("host") || "").split(":")[0]);
+const local = (req: NextRequest) => fromLocalCopy(req);
 const OFF_KEY = "local:indexer:off";
 
 export async function GET(req: NextRequest) {

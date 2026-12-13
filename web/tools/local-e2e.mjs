@@ -67,6 +67,7 @@ hot = JSON.parse(cast("rpc eth_accounts"))[0];
 // the relay starts empty: the first send opens Fund your relay, and the "MetaMask" funds it there
 const store = path.join(OUT, "store.json");
 run("npx", ["next", "start", "-p", "3101"], {
+  IW_LOCAL: "1",
   RPC_URL_8453: RPC,
   RELAYER_PRIVATE_KEY: RELAY_KEY,
   KV_FILE: store,
