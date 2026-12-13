@@ -180,7 +180,7 @@ function roles(c: Call, sym: string, usdc?: Address): string {
     case "assignRoles": {
       const [mod, keys, on] = a as [Address, Hex[], boolean[]];
       if (keys.length !== 1 || on.length !== 1 || !ours(keys[0])) return `${WARN}Changes roles: can't read it`;
-      return on[0] ? `Let ${addr(mod)} spend the daily limit` : `${WARN}Stop ${addr(mod)} spending the daily limit`;
+      return on[0] ? `${WARN}Let ${addr(mod)} spend the daily limit` : `${WARN}Stop ${addr(mod)} spending the daily limit`;
     }
     case "enableModule":
       return `Turn on the daily limit for ${addr(a[0])}`;
