@@ -2,14 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { zeroAddress } from "viem";
-import { feeText } from "@/lib/format";
+
 import { chainById, nativeSymbol } from "@/lib/chains";
 import { allowanceCalls, repeatCalls } from "@/lib/safe/repeat";
 import { type Prepared, Shared, finishOwners, ownerSigners, prepareOwners, signerLabel, usesWedgie } from "@/lib/safe/send";
 import { type ChainState, type SafeAccount, readChain } from "@/lib/safe/state";
 import { Wedgie, wedgieSupported } from "@/lib/safe/wedgie";
 import type { Asset } from "@/lib/types";
-import { Net, TimedBar, Words, stageLabel } from "../bits";
+import { Net, TimedBar, Words, stageLabel, Fee } from "../bits";
 import { friendly } from "@/lib/friendly";
 import { ErrorLine } from "./WedgieButton";
 
@@ -104,7 +104,7 @@ export function ChainRepeat({ kind = "repeat", account, st, assets, onRefresh, o
     }
   }
 
-  const fee = ready && feeText(ready.p.fee, ready.p.opts.feeToken, nativeSymbol(chainId));
+  const fee = ready && <Fee fee={ready.p.fee} token={ready.p.opts.feeToken} coin={nativeSymbol(chainId)} />;
   return (
     <>
       {wait ? (

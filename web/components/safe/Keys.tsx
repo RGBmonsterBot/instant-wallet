@@ -16,7 +16,7 @@ import { type Address, type Hex, encodeFunctionData, formatUnits, zeroAddress } 
 import { brainKey, isXdai, oldBurnerKey } from "@/lib/brand";
 import { claimKey } from "@/lib/claim";
 import { HOME_CHAIN, chainById, moneyChain, explorerAddress, ETH, nativeSymbol, publicClient } from "@/lib/chains";
-import { amount, short, feeText, usd } from "@/lib/format";
+import { amount, short, usd } from "@/lib/format";
 import { DAO, FEE_ALLOWANCE, RECOVERY_14D, RECOVERY_60D, VERIFIERS, VERIFIERS_SLOT2 } from "@/lib/safe/config";
 import { type Call, DEFAULT_BUDGET, abi, signerAddress, budgetCalls, deploySignerCall, guardianListCalls, recoveryLayoutCalls, selfCall } from "@/lib/safe/core";
 import { openTx } from "@/lib/safe/share";
@@ -26,7 +26,7 @@ import { Wedgie, wedgieSupported } from "@/lib/safe/wedgie";
 import type { Asset } from "@/lib/types";
 import { WhatItDoes } from "./WhatItDoes";
 import { callsOf } from "@/lib/safe/describe";
-import { Net, AddressInput, ChainIcon, CopyIcon, BioIcon, BioSigner, Blockie, CopyAddress, CopyLink, PencilIcon, RemoveX, Sheet, TimedBar, Who, Words, copy, stageLabel } from "../bits";
+import { Net, AddressInput, ChainIcon, CopyIcon, BioIcon, BioSigner, Blockie, CopyAddress, CopyLink, PencilIcon, RemoveX, Sheet, TimedBar, Who, Words, copy, stageLabel, Fee } from "../bits";
 import { Alerts } from "./Alerts";
 import { ChainSelect } from "./Pick";
 import { ChainLimit } from "./Limits";
@@ -515,7 +515,7 @@ export function Keys({
           <div className="card">
             <div className="line">
               <span>Fee</span>
-              <span>{feeText(pending.p.fee, pending.p.opts.feeToken, nativeSymbol(pending.p.opts.state.chainId))}</span>
+              <span><Fee fee={pending.p.fee} token={pending.p.opts.feeToken} coin={nativeSymbol(pending.p.opts.state.chainId)} /></span>
             </div>
             <div className="line">
               <span>Signed by</span>

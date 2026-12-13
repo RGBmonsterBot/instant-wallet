@@ -3,13 +3,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type Hash, formatUnits } from "viem";
 import { CHAINS, chainById, nativeSymbol } from "@/lib/chains";
-import { amount as fmtAmount, feeText, when } from "@/lib/format";
+import { amount as fmtAmount, when } from "@/lib/format";
 import { siteCalls, siteGas, signForSite } from "@/lib/safe/connect";
 import { type FeeToken, type Prepared, type Signer, type Stage, Shared, asItself, finishOwners, itselfSend, ownerSigners, prepareOwners, requote, signThenQueue, signerLabel, usesWedgie } from "@/lib/safe/send";
 import type { ChainState, SafeAccount } from "@/lib/safe/state";
 import { type Pending, type Siwe, remember, respond } from "@/lib/walletconnect";
 import { signInCheck } from "@/lib/signin";
-import { Net, Raw, Who, Words, FromMine, MineGo, stageLabel, useOfferMine } from "../bits";
+import { Net, Raw, Who, Words, FromMine, MineGo, stageLabel, useOfferMine, Fee } from "../bits";
 import { messageRows } from "@/lib/safe/raw";
 import type { TypedCard } from "@/lib/safe/typed";
 import { ConnectLayer, DappHead, type Session } from "../WalletConnect";
@@ -246,7 +246,7 @@ function SafeRequest({
   }
 
   const fee = prepared ? BigInt(feeToken === "usdc" ? prepared.fee.feeUsdc : prepared.fee.feeEth) : null;
-  const feeLabel = prepared ? feeText(prepared.fee, feeToken, nativeSymbol(pending.chainId)) : "…";
+  const feeLabel = prepared ? <Fee fee={prepared.fee} token={feeToken} coin={nativeSymbol(pending.chainId)} /> : "…";
   const ready = !!st && !refused && (pending.kind === "sign" || !!prepared);
   useOfferMine(!refused && !busy && pending.kind === "calls" && mine ? () => go(true) : null);
 

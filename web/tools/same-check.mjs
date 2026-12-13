@@ -39,6 +39,9 @@ const RULES = [
   { re: /(?<!\$)\{chainById\([^()]*\)\?\.name\b(?!.*\/\* (in the token icon|plain text:))|<ChainIcon\b.*\?\.name\b/, say: "a network's name drawn by hand: use <Net> (logo, then name)" },
   // something new shows at once (Austin 11-12: Home re-read its waiting transactions every 5 minutes, for a limit that didn't apply)
   { re: /setInterval\(.*,\s*(\d+\s*\*\s*60_?000|[4-9]\d_?000|\d{3,}_?000)\s*\)/, say: "a list re-read slower than every 30 s: something new shows within seconds" },
+  // a fee is drawn by one part, so a big one is big and yellow everywhere (Austin 12-12: "make it clear that you're spending a lot of money on gas. But don't ever stop them")
+  { re: /\bfeeText\(|\bfeeWords\(/, say: "a fee drawn by hand: use <Fee> (the relay's quote) or <FeeOf> (any other fee)", skip: [SHARED, "lib/format.ts"] },
+  { re: /GAS_BUDGET\[[^\]]*\]\s*\)?\s*throw|bigger than a normal/, say: "a send refused for its gas: the wallet pays for it, never stop it" },
   // found by the 11-12 look through the whole app: each was said or drawn two ways
   { re: /<ChainChip\b|<ChainIcon\b[^>]*\/>\s*$/, say: "a network as a chip, or its logo alone: use <Net> (logo, then name)", skip: ["components/safe/Apps.tsx", "components/safe/Pick.tsx", "components/safe/SafeApp.tsx", "components/safe/Keys.tsx"] }, // an app's row of logos; the picker's own icon slot; stacks of networks by their signers (Home, the signers editor's copy buttons)
   { re: /Network fee: \{|[Dd]aily budget|Instant wallet\b|hot wallet…|title="(Open in|See it on) the explorer"|"Swapped"|✓ signed/, say: "said another way elsewhere: Fee · daily limit · Instant Wallet · browser wallet · <Eject>'s own title · Executed · ✓ Signed" },

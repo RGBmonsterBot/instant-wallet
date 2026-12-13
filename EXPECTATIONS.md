@@ -122,7 +122,7 @@ Words:
   "then tap Execute again", not what the screen already shows, not filler ("a little", "please"). same-check
   fails an error over the word cap.
 - One word per thing (11-12): **recovery address** (never guardian), **coin** (never token), **signer** (never owner or key), **daily limit** (never budget), **network** (never chain), **browser wallet** (never hot wallet), **Instant Wallet**. "Gas" only where your own browser wallet pays it.
-- A fee reads the same everywhere: the coin, then dollars: "Fee 0.03 USDC ($0.03)" (`feeText`, `feeWords`).
+- A fee reads the same everywhere: the coin, then dollars: "Fee 0.03 USDC ($0.03)" (`<Fee>`, `<FeeOf>` in bits.tsx). A fee of $5 or more is big and yellow: "⚠ 0.006 ETH ($21.40) · big fee" (12-12). It is only said: no send is ever refused for needing a lot of gas, by the app or the relay, when the wallet pays for it.
 - A signer is shown the same in Settings and on a tx's page: the name you gave it, else what it is (Wedgie, Browser wallet).
 - A working button says what `stageLabel` says: Getting the fee…, Signing…, Executing….
 - Dollars are cents ($0.25), four places only under a cent.

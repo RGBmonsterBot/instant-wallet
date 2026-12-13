@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type Address, type Hash, formatUnits, parseUnits, zeroAddress } from "viem";
 import { chainById, explorerTx, nativeSymbol } from "@/lib/chains";
-import { amount as fmtAmount, usd, feeText, addressIn } from "@/lib/format";
+import { amount as fmtAmount, usd, addressIn } from "@/lib/format";
 import { isClaimLink } from "@/lib/claim";
 import { isXdai } from "@/lib/brand";
 import { dropCode } from "@/lib/dropClient";
@@ -19,7 +19,7 @@ import type { ChainState, SafeAccount } from "@/lib/safe/state";
 import { Wedgie, wedgieSupported } from "@/lib/safe/wedgie";
 import type { Asset } from "@/lib/types";
 import { CoinChart } from "../CoinChart";
-import { Net, AddressInput, AmountBox, DoneBar, Money, NameMoved, Proven, SendOrSwap, TokenIcon, Who, FromMine, MineGo, stageLabel, useSheetBack, openFocus, useOfferMine, useRelayFunded } from "../bits";
+import { Net, AddressInput, AmountBox, DoneBar, Money, NameMoved, Proven, SendOrSwap, TokenIcon, Who, FromMine, MineGo, stageLabel, useSheetBack, openFocus, useOfferMine, useRelayFunded, Fee } from "../bits";
 import { Scanner } from "../Scanner";
 import { Select, assetOpt } from "./Pick";
 import { friendly } from "@/lib/friendly";
@@ -104,7 +104,7 @@ export function SafeSend({
   const sameAs = (t: FeeToken) => (t === "usdc" && sendingUsdc) || (t === "eth" && sendingEth); // the fee is in the coin being sent
   const feeToken = feeOf(quote, base ?? 0n);
   const fee = quote ? BigInt(feeToken === "usdc" ? quote.feeUsdc : quote.feeEth) : 0n;
-  const feeLabel = quote ? feeText(quote, feeToken, nativeSymbol(chainId)) : "…";
+  const feeLabel = quote ? <Fee fee={quote} token={feeToken} coin={nativeSymbol(chainId)} /> : "…";
   const p = st && asset && base !== null ? plan(st, account, asset.asset as Address, base, fee, sameAs(feeToken)) : null;
   // which keys sign a big move: the first way this device can, unless the user picks another
   const options = st && p?.path === "owners" && st.threshold > 1 && !signThenQueue(st, account) ? signerOptions(st, account) : [];

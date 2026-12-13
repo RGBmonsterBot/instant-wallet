@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChainRepeat } from "./Repeat";
 import { type Hash, formatUnits, zeroAddress } from "viem";
 import { chainById, explorerTx, nativeSymbol } from "@/lib/chains";
-import { amount as fmtAmount, usd, feeText } from "@/lib/format";
+import { amount as fmtAmount, usd } from "@/lib/format";
 import { type Approval, PERMIT2, Unchecked, findApprovals, revokeCall } from "@/lib/safe/approvals";
 import { UNISWAP } from "@/lib/safe/describe";
 import { hotAvailable } from "@/lib/safe/hot";
@@ -14,7 +14,7 @@ import { Wedgie, wedgieSupported } from "@/lib/safe/wedgie";
 import type { Asset } from "@/lib/types";
 import { friendly } from "@/lib/friendly";
 import { callsOf } from "@/lib/safe/describe";
-import { DoneBar, ExecutedLine, Net, Proven, RemoveX, TokenIcon, Who, FROM_MINE, stageLabel } from "../bits";
+import { DoneBar, ExecutedLine, Net, Proven, RemoveX, TokenIcon, Who, FROM_MINE, stageLabel, Fee } from "../bits";
 import { Progress } from "./Progress";
 import { ErrorLine } from "./WedgieButton";
 import { WhatItDoes } from "./WhatItDoes";
@@ -180,7 +180,7 @@ export function Revoke({ account, assets, states, bare, onDone, onRefresh, onPol
         const list = found[chainId];
         const r = rows[chainId] ?? { stage: "idle" };
         const busy = r.stage === "preparing" || r.stage === "busy";
-        const fee = r.prepared && !r.prepared.opts.self && feeText(r.prepared.fee, r.prepared.opts.feeToken, nativeSymbol(chainId));
+        const fee = r.prepared && !r.prepared.opts.self && <Fee fee={r.prepared.fee} token={r.prepared.opts.feeToken} coin={nativeSymbol(chainId)} />;
         const url = r.hash && explorerTx(chainId, r.hash);
         const ran = r.stage === "ready" || r.stage === "busy" ? r.prepared?.t : null;
         if (typeof list === "string")

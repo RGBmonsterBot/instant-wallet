@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { formatUnits, parseUnits, zeroAddress } from "viem";
-import { amount as fmtAmount, feeText, usd } from "@/lib/format";
+import { amount as fmtAmount, usd } from "@/lib/format";
 import { chainById, ETH, nativeSymbol } from "@/lib/chains";
 import { FEE_ALLOWANCE } from "@/lib/safe/config";
 import { setBudgetCalls } from "@/lib/safe/core";
@@ -10,7 +10,7 @@ import { type Prepared, Shared, feeApartCalls, finishOwners, ownerSigners, prepa
 import { type ChainState, type SafeAccount, readChain } from "@/lib/safe/state";
 import { Wedgie, wedgieSupported } from "@/lib/safe/wedgie";
 import type { Asset } from "@/lib/types";
-import { AmountBox, Net, TimedBar, Words, stageLabel, openFocus } from "../bits";
+import { AmountBox, Net, TimedBar, Words, stageLabel, openFocus, Fee } from "../bits";
 import { friendly } from "@/lib/friendly";
 import { ErrorLine } from "./WedgieButton";
 
@@ -102,7 +102,7 @@ export function ChainLimit({ account, st, assets, onRefresh, onPoll, toast, onCl
     }
   }
 
-  const fee = ready && feeText(ready.p.fee, ready.p.opts.feeToken, coin);
+  const fee = ready && <Fee fee={ready.p.fee} token={ready.p.opts.feeToken} coin={coin} />;
   return (
     <>
       {wait ? (

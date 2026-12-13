@@ -9,7 +9,7 @@ import { blo } from "blo";
 import QRCode from "qrcode";
 import { type Address, formatUnits, getAddress, isAddress } from "viem";
 import { CHAINS, chainById } from "@/lib/chains";
-import { amount as fmtAmount, short, usd as fmtUsd, addressIn, nameIn } from "@/lib/format";
+import { amount as fmtAmount, short, usd as fmtUsd, addressIn, nameIn, feeWords } from "@/lib/format";
 import { movedFrom, nameTyped } from "@/lib/names";
 import { parse } from "@/lib/parse";
 import { homeOf } from "@/lib/safe/state";
@@ -1401,4 +1401,19 @@ export function TimedBar({ ms }: { ms: number }) {
       <div style={{ width: go ? "95%" : "2%", transitionDuration: `${ms}ms` }} />
     </div>
   );
+}
+
+/** A fee of this many dollars or more is drawn big and yellow (Austin 12-12: "make it clear that you're spending a
+ * lot of money on gas. But don't ever stop them"). It is only said: no send is refused for its fee. */
+export const BIG_FEE_USD = 5;
+/** A fee, the one way to draw one: the coin, then dollars; big and yellow from BIG_FEE_USD up. */
+export function FeeOf({ n, symbol, dollars }: { n: number; symbol: string; dollars?: number | null }) {
+  const text = feeWords(n, symbol, dollars);
+  return dollars !== null && dollars !== undefined && dollars >= BIG_FEE_USD ? <b className="big-fee">⚠ {text} · big fee</b> : <>{text}</>;
+}
+/** The relay's fee from its quote. "None" when your browser wallet executes it and pays the gas. */
+export function Fee({ fee, token, coin }: { fee: { feeUsdc: string | bigint; feeEth: string | bigint; self?: boolean }; token: "usdc" | "eth"; coin: string }) {
+  if (fee.self) return <>None</>;
+  const dollars = Number(BigInt(fee.feeUsdc)) / 1e6;
+  return <FeeOf n={token === "usdc" ? dollars : Number(BigInt(fee.feeEth)) / 1e18} symbol={token === "usdc" ? "USDC" : coin} dollars={dollars} />;
 }

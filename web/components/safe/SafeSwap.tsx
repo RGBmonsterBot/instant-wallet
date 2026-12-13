@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type Hash, formatUnits, getAddress, parseUnits, zeroAddress } from "viem";
 import { CHAINS, chainById, explorerAddress, explorerTx, publicClient, nativeSymbol } from "@/lib/chains";
-import { amount as fmtAmount, compactUsd, usd, feeText, feeWords } from "@/lib/format";
+import { amount as fmtAmount, compactUsd, usd } from "@/lib/format";
 import { abi } from "@/lib/safe/core";
 import type { Quote } from "@/lib/safe/fee";
 import { type FeeToken, type Signer, type Stage, Shared, Stale, asItself, feeCalls, feeCoinNames, getQuote, itselfSend, landsFee, ownerSigners, ownersSend, pickFee, sendKind, queueNote, signThenQueue, signerLabel, signerOptions, usesWedgie } from "@/lib/safe/send";
@@ -15,7 +15,7 @@ import { Wedgie, wedgieSupported } from "@/lib/safe/wedgie";
 import { hotAvailable } from "@/lib/safe/hot";
 import type { Asset } from "@/lib/types";
 import { CoinChart } from "../CoinChart";
-import { Net, AmountBox, DoneBar, Eject, Money, Proven, SendOrSwap, TimedBar, TokenIcon, Who, FromMine, MineGo, stageLabel, openFocus, useOfferMine, useRelayFunded } from "../bits";
+import { Net, AmountBox, DoneBar, Eject, Money, Proven, SendOrSwap, TimedBar, TokenIcon, Who, FromMine, MineGo, stageLabel, openFocus, useOfferMine, useRelayFunded, Fee, FeeOf } from "../bits";
 import { ChainSelect, type Opt, Select, SignerChoice, assetOpt } from "./Pick";
 import { Progress, TimeBar } from "./Progress";
 import { friendly } from "@/lib/friendly";
@@ -326,7 +326,7 @@ export function SafeSwap({
   routeRef.current = route;
   const feeShort = !cowWins && relayShort;
   const cowFeeN = cowWins && from ? Number(formatUnits(BigInt(cow!.cowFee ?? "0"), from.decimals)) : 0;
-  const feeLabel = cowWins ? feeWords(cowFeeN, cow!.from.symbol, from?.price ? cowFeeN * from.price : null) : fee ? feeText(fee, feeToken, nativeSymbol(chainId)) : "…";
+  const feeLabel = cowWins ? <FeeOf n={cowFeeN} symbol={cow!.from.symbol} dollars={from?.price ? cowFeeN * from.price : null} /> : fee ? <Fee fee={fee} token={feeToken} coin={nativeSymbol(chainId)} /> : "…";
 
   async function max() {
     if (!from || !st) return;

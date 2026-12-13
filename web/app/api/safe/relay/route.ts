@@ -33,7 +33,6 @@ import { L1_ALLOWANCE, clients, nativeUsd, quote, relayFunded, relayShort, relay
 import { tooMany } from "@/lib/limit";
 import { fromLocalCopy, nodeOf } from "@/lib/local";
 import {
-  LOSS_CAP_CENTS,
   RelayRefused,
   admit,
   checkCalls,
@@ -257,14 +256,10 @@ export async function POST(req: NextRequest) {
         if (bal < top) throw relayShort(chainId, me, bal, top, q.ethUsd);
         throw new Error(`it would fail on chain: ${e?.shortMessage || e?.message || e}`);
       });
-    // no limit per kind: a send that needs more gas pays more (the fee check below), up to what one transaction holds
+    // no limit per kind, and none in dollars: a send that needs more gas pays more (the fee check below) and is never
+    // stopped for it (Austin 12-12: "don't ever stop them"); the wallet shows a big fee big (<Fee>). Only what no
+    // network takes in one transaction is refused
     if (gas > MAX_GAS || (data.length - 2) / 2 > MAX_DATA) throw new RelayRefused("That's too big for one transaction.", 400);
-    // the relay pays first and is paid only if it lands: a send that could cost it a whole day's allowance is for a
-    // wallet that has sent and paid before
-    const price = fees && "maxFeePerGas" in fees ? fees.maxFeePerGas : BigInt(q.gasPrice) * 2n;
-    const atRiskCents = (Number((gas * 13n * price) / 10n) / 1e18) * q.ethUsd * 100;
-    if (atRiskCents > LOSS_CAP_CENTS && !(await hasSentFine(safe)))
-      throw new RelayRefused("The relay only sends one this big for wallets that sent before. Send something first.", 429);
     // the L1 data fee: the flat allowance for a normal send, the chain's own number for one padded far past it
     const l1 = chainId === 1 ? 0n : l1Owed(await l1Fee(pc, chainId, data), L1_ALLOWANCE);
     const costEth = (gas * BigInt(q.gasPrice) * 105n) / 100n + l1; // gas price may tick up a little before inclusion
