@@ -26,13 +26,14 @@ import {
   signedRolesCalldata,
   signerAddress,
 } from "@/lib/safe/core";
-import { GAS_BUDGET, type SendKind, feePaid, rolesCalls, unpackMultiSend } from "@/lib/safe/fee";
+import { GAS_BUDGET, MAX_GAS, type SendKind, feePaid, rolesCalls, unpackMultiSend } from "@/lib/safe/fee";
 import { authCall, validAuth } from "@/lib/claim";
 import { MAX_DATA, l1Fee, l1Owed } from "@/lib/safe/l1fee";
 import { L1_ALLOWANCE, clients, nativeUsd, quote, relayFunded, relayShort, relayShortOf, tipFloor } from "@/lib/safe/relayCore";
 import { tooMany } from "@/lib/limit";
 import { fromLocalCopy, nodeOf } from "@/lib/local";
 import {
+  LOSS_CAP_CENTS,
   RelayRefused,
   admit,
   checkCalls,
@@ -57,7 +58,7 @@ export const maxDuration = 60; // after the answer, waits for the receipt (Ether
  * the user's own batch ends with the relay's fee. It never holds user funds and has no power over any Safe.
  *
  *   GET  /api/safe/relay?chainId=8453&kind=first      → a Quote (fee in USDC and in ETH)
- *        &extra=<gas>  a swap's own gas on top of the kind's (its route's estimate; capped by the kind's budget)
+ *        &extra=<gas>  a swap's own gas on top of the kind's (its route's estimate; the fee covers it)
  *   POST /api/safe/relay  { chainId, kind: "exec", safe, tx, signatures, burner?: { x, y } }  (deploys the Safe / signer if missing)
  *   POST /api/safe/relay  { chainId, kind: "roles", safe, call, signer, signature, salt }
  *   POST /api/safe/relay  { chainId, kind: "claim", auths: [toWallet, fee] }  a claim card's two USDC EIP-3009 transfers
@@ -256,8 +257,14 @@ export async function POST(req: NextRequest) {
         if (bal < top) throw relayShort(chainId, me, bal, top, q.ethUsd);
         throw new Error(`it would fail on chain: ${e?.shortMessage || e?.message || e}`);
       });
-    if (gas > GAS_BUDGET[kind]) throw new RelayRefused("That's bigger than a normal Instant Wallet send.", 400);
-    if ((data.length - 2) / 2 > MAX_DATA) throw new RelayRefused("That's bigger than a normal Instant Wallet send.", 400);
+    // no limit per kind: a send that needs more gas pays more (the fee check below), up to what one transaction holds
+    if (gas > MAX_GAS || (data.length - 2) / 2 > MAX_DATA) throw new RelayRefused("That's too big for one transaction.", 400);
+    // the relay pays first and is paid only if it lands: a send that could cost it a whole day's allowance is for a
+    // wallet that has sent and paid before
+    const price = fees && "maxFeePerGas" in fees ? fees.maxFeePerGas : BigInt(q.gasPrice) * 2n;
+    const atRiskCents = (Number((gas * 13n * price) / 10n) / 1e18) * q.ethUsd * 100;
+    if (atRiskCents > LOSS_CAP_CENTS && !(await hasSentFine(safe)))
+      throw new RelayRefused("The relay only sends one this big for wallets that sent before. Send something first.", 429);
     // the L1 data fee: the flat allowance for a normal send, the chain's own number for one padded far past it
     const l1 = chainId === 1 ? 0n : l1Owed(await l1Fee(pc, chainId, data), L1_ALLOWANCE);
     const costEth = (gas * BigInt(q.gasPrice) * 105n) / 100n + l1; // gas price may tick up a little before inclusion
